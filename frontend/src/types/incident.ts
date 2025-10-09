@@ -1,0 +1,27 @@
+export interface Incident {
+  incident_id: string;
+  title: string;
+  assignee: string;
+  due_date: string;
+  status: 'open' | 'closed';
+  completed_date?: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IncidentFormData {
+  title: string;
+  assignee: string;
+  due_date: string;
+  content: string;
+  status?: 'open' | 'closed';
+  completed_date?: string;
+}
+
+export interface PaginationData {
+  current_page: number;
+  total_pages: number;
+  total_count: number;
+  limit: number;
+}
