@@ -5,14 +5,13 @@ import IncidentListPage from './pages/IncidentListPage';
 import IncidentDetailPage from './pages/IncidentDetailPage';
 import IncidentCreatePage from './pages/IncidentCreatePage';
 import IncidentEditPage from './pages/IncidentEditPage';
-import './App.css';
 
 function App() {
   return (
     <Router>
-      <div className="app">
+      <div className="min-h-screen bg-gray-50">
         <Header />
-        <main className="main-content">
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <Routes>
             <Route path="/" element={<Navigate to="/incidents" replace />} />
             <Route path="/incidents" element={<IncidentListPage />} />

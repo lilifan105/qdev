@@ -1,9 +1,33 @@
+locals {
+  lambda_functions = toset(["incidents-list", "incidents-get", "incidents-create", "incidents-update", "incidents-delete"])
+}
+
+resource "null_resource" "prepare_lambda" {
+  for_each = local.lambda_functions
+
+  triggers = {
+    code_hash = filemd5("${path.root}/../lambda/${each.key}/lambda_function.py")
+  }
+
+  provisioner "local-exec" {
+    command = <<-EOT
+      powershell -Command "
+        New-Item -ItemType Directory -Force -Path '${path.root}/.terraform/lambda/${each.key}' | Out-Null;
+        Copy-Item -Path '${path.root}/../lambda/${each.key}/*' -Destination '${path.root}/.terraform/lambda/${each.key}/' -Recurse -Force;
+        Copy-Item -Path '${path.root}/../lambda/common' -Destination '${path.root}/.terraform/lambda/${each.key}/common' -Recurse -Force
+      "
+    EOT
+  }
+}
+
 data "archive_file" "lambda_zip" {
-  for_each = toset(["incidents-list", "incidents-get", "incidents-create", "incidents-update", "incidents-delete"])
+  for_each = local.lambda_functions
   
   type        = "zip"
-  source_dir  = "${path.root}/../lambda/${each.key}"
+  source_dir  = "${path.root}/.terraform/lambda/${each.key}"
   output_path = "${path.root}/.terraform/lambda/${each.key}.zip"
+  
+  depends_on = [null_resource.prepare_lambda]
 }
 
 resource "aws_iam_role" "lambda_role" {
@@ -53,7 +77,7 @@ resource "aws_iam_role_policy" "lambda_policy" {
 }
 
 resource "aws_lambda_function" "incidents" {
-  for_each = toset(["incidents-list", "incidents-get", "incidents-create", "incidents-update", "incidents-delete"])
+  for_each = local.lambda_functions
   
   filename         = data.archive_file.lambda_zip[each.key].output_path
   function_name    = "${var.environment}-${each.key}"
@@ -66,7 +90,7 @@ resource "aws_lambda_function" "incidents" {
 
   environment {
     variables = {
-      TABLE_NAME = var.dynamodb_table_name
+      TABLE_NAME = "${var.environment}-${var.dynamodb_table_name}"
       ENVIRONMENT = var.environment
     }
   }
@@ -75,4 +99,6 @@ resource "aws_lambda_function" "incidents" {
     Environment = var.environment
     Name        = "${var.environment}-${each.key}"
   }
+  
+  depends_on = [null_resource.lambda_package]
 }

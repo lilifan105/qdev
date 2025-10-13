@@ -1,6 +1,5 @@
 import React from 'react';
 import { IncidentFormData } from '../../types/incident';
-import './IncidentForm.css';
 
 interface IncidentFormProps {
   formData: IncidentFormData;
@@ -15,91 +14,114 @@ interface IncidentFormProps {
 
 function IncidentForm({ formData, errors, onChange, onSubmit, onCancel, onDelete, mode, loading }: IncidentFormProps) {
   return (
-    <form onSubmit={onSubmit}>
-      <div className="form-group">
-        <label>タイトル *</label>
+    <form onSubmit={onSubmit} className="space-y-6">
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-2">タイトル *</label>
         <input
           type="text"
           name="title"
           value={formData.title}
           onChange={onChange}
           maxLength={100}
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         />
-        {errors.title && <span className="error-text">{errors.title}</span>}
+        {errors.title && <p className="mt-1 text-sm text-red-600">{errors.title}</p>}
       </div>
 
-      <div className="form-group">
-        <label>担当者 *</label>
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-2">担当者 *</label>
         <input
           type="text"
           name="assignee"
           value={formData.assignee}
           onChange={onChange}
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         />
-        {errors.assignee && <span className="error-text">{errors.assignee}</span>}
+        {errors.assignee && <p className="mt-1 text-sm text-red-600">{errors.assignee}</p>}
       </div>
 
-      <div className="form-group">
-        <label>期日 *</label>
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-2">期日 *</label>
         <input
           type="date"
           name="due_date"
           value={formData.due_date}
           onChange={onChange}
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         />
-        {errors.due_date && <span className="error-text">{errors.due_date}</span>}
+        {errors.due_date && <p className="mt-1 text-sm text-red-600">{errors.due_date}</p>}
       </div>
 
       {mode === 'edit' && (
         <>
-          <div className="form-group">
-            <label>ステータス *</label>
-            <select name="status" value={formData.status} onChange={onChange}>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">ステータス *</label>
+            <select 
+              name="status" 
+              value={formData.status} 
+              onChange={onChange}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            >
               <option value="open">未完了</option>
               <option value="closed">完了</option>
             </select>
           </div>
 
           {formData.status === 'closed' && (
-            <div className="form-group">
-              <label>完了日 *</label>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">完了日 *</label>
               <input
                 type="date"
                 name="completed_date"
                 value={formData.completed_date}
                 onChange={onChange}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               />
-              {errors.completed_date && <span className="error-text">{errors.completed_date}</span>}
+              {errors.completed_date && <p className="mt-1 text-sm text-red-600">{errors.completed_date}</p>}
             </div>
           )}
         </>
       )}
 
-      <div className="form-group">
-        <label>内容 *</label>
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-2">内容 *</label>
         <textarea
           name="content"
           value={formData.content}
           onChange={onChange}
           rows={10}
           maxLength={5000}
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         />
-        {errors.content && <span className="error-text">{errors.content}</span>}
+        {errors.content && <p className="mt-1 text-sm text-red-600">{errors.content}</p>}
       </div>
 
-      <div className="button-group">
+      <div className="flex justify-between items-center pt-6 border-t">
         {mode === 'edit' && onDelete && (
-          <button type="button" className="btn-danger" onClick={onDelete}>
+          <button 
+            type="button" 
+            onClick={onDelete}
+            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium"
+          >
             削除
           </button>
         )}
-        {mode === 'edit' && <div style={{flex: 1}}></div>}
-        <button type="button" className="btn-secondary" onClick={onCancel}>
-          キャンセル
-        </button>
-        <button type="submit" className="btn-primary" disabled={loading}>
-          {loading ? (mode === 'edit' ? '更新中...' : '登録中...') : (mode === 'edit' ? '更新' : '登録')}
-        </button>
+        <div className={`flex gap-3 ${mode === 'create' ? 'ml-auto' : ''}`}>
+          <button 
+            type="button" 
+            onClick={onCancel}
+            className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+          >
+            キャンセル
+          </button>
+          <button 
+            type="submit" 
+            disabled={loading}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+          >
+            {loading ? (mode === 'edit' ? '更新中...' : '登録中...') : (mode === 'edit' ? '更新' : '登録')}
+          </button>
+        </div>
       </div>
     </form>
   );

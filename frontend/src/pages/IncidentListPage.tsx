@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getIncidents } from '../api/incidents';
-import { Incident } from '../types/incident';
 import Loading from '../components/common/Loading';
-import IncidentTable from '../components/incidents/IncidentTable';
 import Pagination from '../components/common/Pagination';
-import './IncidentListPage.css';
+import IncidentTable from '../components/incidents/IncidentTable';
+import { Incident } from '../types/incident';
 
 function IncidentListPage() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
@@ -22,7 +21,7 @@ function IncidentListPage() {
   const fetchIncidents = async () => {
     try {
       setLoading(true);
-      const response = await getIncidents(currentPage, 20);
+      const response = await getIncidents(currentPage, 10);
       setIncidents(response.data.data.incidents);
       setTotalPages(response.data.data.pagination.total_pages);
       setError(null);
@@ -34,13 +33,16 @@ function IncidentListPage() {
   };
 
   if (loading) return <Loading />;
-  if (error) return <div className="error">{error}</div>;
+  if (error) return <div className="text-center text-red-600 py-8">{error}</div>;
 
   return (
-    <div className="incident-list-page">
-      <div className="page-header">
-        <h1>インシデント一覧</h1>
-        <button className="btn-primary" onClick={() => navigate('/incidents/new')}>
+    <div className="bg-white rounded-lg shadow-md p-6">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-3xl font-bold text-gray-900">インシデント一覧</h1>
+        <button 
+          onClick={() => navigate('/incidents/new')}
+          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+        >
           新規作成
         </button>
       </div>

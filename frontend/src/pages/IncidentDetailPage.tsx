@@ -4,7 +4,6 @@ import { getIncident } from '../api/incidents';
 import { Incident } from '../types/incident';
 import Loading from '../components/common/Loading';
 import IncidentDetail from '../components/incidents/IncidentDetail';
-import './IncidentDetailPage.css';
 
 function IncidentDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -32,18 +31,24 @@ function IncidentDetailPage() {
   };
 
   if (loading) return <Loading />;
-  if (error) return <div className="error">{error}</div>;
-  if (!incident) return <div>データが見つかりません</div>;
+  if (error) return <div className="text-center text-red-600 py-8">{error}</div>;
+  if (!incident) return <div className="text-center text-gray-600 py-8">データが見つかりません</div>;
 
   return (
-    <div className="incident-detail-page">
-      <div className="page-header">
-        <h1>インシデント詳細</h1>
-        <div className="button-group">
-          <button className="btn-secondary" onClick={() => navigate('/incidents')}>
+    <div className="bg-white rounded-lg shadow-md p-6">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-3xl font-bold text-gray-900">インシデント詳細</h1>
+        <div className="flex gap-3">
+          <button 
+            onClick={() => navigate('/incidents')}
+            className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+          >
             戻る
           </button>
-          <button className="btn-primary" onClick={() => navigate(`/incidents/${id}/edit`)}>
+          <button 
+            onClick={() => navigate(`/incidents/${id}/edit`)}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+          >
             編集
           </button>
         </div>

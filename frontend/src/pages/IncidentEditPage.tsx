@@ -4,7 +4,6 @@ import { getIncident, updateIncident, deleteIncident } from '../api/incidents';
 import { IncidentFormData } from '../types/incident';
 import Loading from '../components/common/Loading';
 import IncidentForm from '../components/incidents/IncidentForm';
-import './IncidentFormPage.css';
 
 function IncidentEditPage() {
   const { id } = useParams<{ id: string }>();
@@ -99,8 +98,8 @@ function IncidentEditPage() {
   if (loading) return <Loading />;
 
   return (
-    <div className="incident-form-page">
-      <h1>インシデント編集</h1>
+    <div className="bg-white rounded-lg shadow-md p-6 max-w-3xl mx-auto">
+      <h1 className="text-3xl font-bold text-gray-900 mb-6">インシデント編集</h1>
       <IncidentForm
         formData={formData}
         errors={errors}

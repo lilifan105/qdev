@@ -1,11 +1,10 @@
 import React from 'react';
-import './Loading.css';
 
 function Loading() {
   return (
-    <div className="loading">
-      <div className="loading-spinner"></div>
-      <p>読み込み中...</p>
+    <div className="flex flex-col items-center justify-center py-12">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <p className="mt-4 text-gray-600">読み込み中...</p>
     </div>
   );
 }

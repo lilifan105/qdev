@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { createIncident } from '../api/incidents';
 import { IncidentFormData } from '../types/incident';
 import IncidentForm from '../components/incidents/IncidentForm';
-import './IncidentFormPage.css';
 
 function IncidentCreatePage() {
   const navigate = useNavigate();
@@ -54,8 +53,8 @@ function IncidentCreatePage() {
   };
 
   return (
-    <div className="incident-form-page">
-      <h1>インシデント登録</h1>
+    <div className="bg-white rounded-lg shadow-md p-6 max-w-3xl mx-auto">
+      <h1 className="text-3xl font-bold text-gray-900 mb-6">インシデント登録</h1>
       <IncidentForm
         formData={formData}
         errors={errors}
