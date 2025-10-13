@@ -35,7 +35,7 @@ def validate_incident(data, is_update=False):
     
     # ステータス（更新時のみ）
     if is_update:
-        if data.get('status') not in ['open', 'closed']:
+        if data.get('status') and data.get('status') not in ['open', 'closed']:
             errors.append('status: open または closed を指定してください')
         
         # 完了日（ステータスがclosedの場合）

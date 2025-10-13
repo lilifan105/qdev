@@ -32,12 +32,12 @@ module "api_gateway" {
   source = "./modules/api_gateway"
   
   environment = var.environment
-  lambda_functions = module.lambda.functions
+  lambda_function = module.lambda.function
 }
 
 module "cloudwatch" {
   source = "./modules/cloudwatch"
   
   environment = var.environment
-  lambda_functions = module.lambda.functions
+  lambda_function = module.lambda.function
 }

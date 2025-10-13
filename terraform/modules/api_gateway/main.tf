@@ -6,127 +6,58 @@ resource "aws_api_gateway_rest_api" "incidents_api" {
   }
 }
 
-resource "aws_api_gateway_resource" "incidents" {
+resource "aws_api_gateway_resource" "proxy" {
   rest_api_id = aws_api_gateway_rest_api.incidents_api.id
   parent_id   = aws_api_gateway_rest_api.incidents_api.root_resource_id
-  path_part   = "incidents"
+  path_part   = "{proxy+}"
 }
 
-resource "aws_api_gateway_resource" "incident_id" {
-  rest_api_id = aws_api_gateway_rest_api.incidents_api.id
-  parent_id   = aws_api_gateway_resource.incidents.id
-  path_part   = "{id}"
-}
-
-# GET /incidents (list)
-resource "aws_api_gateway_method" "get_incidents" {
+resource "aws_api_gateway_method" "proxy" {
   rest_api_id   = aws_api_gateway_rest_api.incidents_api.id
-  resource_id   = aws_api_gateway_resource.incidents.id
-  http_method   = "GET"
+  resource_id   = aws_api_gateway_resource.proxy.id
+  http_method   = "ANY"
   authorization = "NONE"
 }
 
-resource "aws_api_gateway_integration" "get_incidents" {
+resource "aws_api_gateway_integration" "proxy" {
   rest_api_id = aws_api_gateway_rest_api.incidents_api.id
-  resource_id = aws_api_gateway_resource.incidents.id
-  http_method = aws_api_gateway_method.get_incidents.http_method
+  resource_id = aws_api_gateway_resource.proxy.id
+  http_method = aws_api_gateway_method.proxy.http_method
 
   integration_http_method = "POST"
   type                    = "AWS_PROXY"
-  uri                     = var.lambda_functions["incidents-list"].invoke_arn
+  uri                     = var.lambda_function.invoke_arn
 }
 
-# POST /incidents (create)
-resource "aws_api_gateway_method" "post_incidents" {
+resource "aws_api_gateway_method" "proxy_root" {
   rest_api_id   = aws_api_gateway_rest_api.incidents_api.id
-  resource_id   = aws_api_gateway_resource.incidents.id
-  http_method   = "POST"
+  resource_id   = aws_api_gateway_rest_api.incidents_api.root_resource_id
+  http_method   = "ANY"
   authorization = "NONE"
 }
 
-resource "aws_api_gateway_integration" "post_incidents" {
+resource "aws_api_gateway_integration" "proxy_root" {
   rest_api_id = aws_api_gateway_rest_api.incidents_api.id
-  resource_id = aws_api_gateway_resource.incidents.id
-  http_method = aws_api_gateway_method.post_incidents.http_method
+  resource_id = aws_api_gateway_rest_api.incidents_api.root_resource_id
+  http_method = aws_api_gateway_method.proxy_root.http_method
 
   integration_http_method = "POST"
   type                    = "AWS_PROXY"
-  uri                     = var.lambda_functions["incidents-create"].invoke_arn
+  uri                     = var.lambda_function.invoke_arn
 }
 
-# GET /incidents/{id} (get)
-resource "aws_api_gateway_method" "get_incident" {
-  rest_api_id   = aws_api_gateway_rest_api.incidents_api.id
-  resource_id   = aws_api_gateway_resource.incident_id.id
-  http_method   = "GET"
-  authorization = "NONE"
-}
-
-resource "aws_api_gateway_integration" "get_incident" {
-  rest_api_id = aws_api_gateway_rest_api.incidents_api.id
-  resource_id = aws_api_gateway_resource.incident_id.id
-  http_method = aws_api_gateway_method.get_incident.http_method
-
-  integration_http_method = "POST"
-  type                    = "AWS_PROXY"
-  uri                     = var.lambda_functions["incidents-get"].invoke_arn
-}
-
-# PUT /incidents/{id} (update)
-resource "aws_api_gateway_method" "put_incident" {
-  rest_api_id   = aws_api_gateway_rest_api.incidents_api.id
-  resource_id   = aws_api_gateway_resource.incident_id.id
-  http_method   = "PUT"
-  authorization = "NONE"
-}
-
-resource "aws_api_gateway_integration" "put_incident" {
-  rest_api_id = aws_api_gateway_rest_api.incidents_api.id
-  resource_id = aws_api_gateway_resource.incident_id.id
-  http_method = aws_api_gateway_method.put_incident.http_method
-
-  integration_http_method = "POST"
-  type                    = "AWS_PROXY"
-  uri                     = var.lambda_functions["incidents-update"].invoke_arn
-}
-
-# DELETE /incidents/{id} (delete)
-resource "aws_api_gateway_method" "delete_incident" {
-  rest_api_id   = aws_api_gateway_rest_api.incidents_api.id
-  resource_id   = aws_api_gateway_resource.incident_id.id
-  http_method   = "DELETE"
-  authorization = "NONE"
-}
-
-resource "aws_api_gateway_integration" "delete_incident" {
-  rest_api_id = aws_api_gateway_rest_api.incidents_api.id
-  resource_id = aws_api_gateway_resource.incident_id.id
-  http_method = aws_api_gateway_method.delete_incident.http_method
-
-  integration_http_method = "POST"
-  type                    = "AWS_PROXY"
-  uri                     = var.lambda_functions["incidents-delete"].invoke_arn
-}
-
-# Lambda permissions
 resource "aws_lambda_permission" "api_gateway" {
-  for_each = var.lambda_functions
-
   statement_id  = "AllowAPIGatewayInvoke"
   action        = "lambda:InvokeFunction"
-  function_name = each.value.function_name
+  function_name = var.lambda_function.function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_api_gateway_rest_api.incidents_api.execution_arn}/*/*"
 }
 
-# Deployment
 resource "aws_api_gateway_deployment" "incidents" {
   depends_on = [
-    aws_api_gateway_integration.get_incidents,
-    aws_api_gateway_integration.post_incidents,
-    aws_api_gateway_integration.get_incident,
-    aws_api_gateway_integration.put_incident,
-    aws_api_gateway_integration.delete_incident
+    aws_api_gateway_integration.proxy,
+    aws_api_gateway_integration.proxy_root
   ]
 
   rest_api_id = aws_api_gateway_rest_api.incidents_api.id

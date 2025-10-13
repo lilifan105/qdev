@@ -1,7 +1,5 @@
 resource "aws_cloudwatch_log_group" "lambda_logs" {
-  for_each = var.lambda_functions
-
-  name              = "/aws/lambda/${each.value.function_name}"
+  name              = "/aws/lambda/${var.lambda_function.function_name}"
   retention_in_days = 30
 
   tags = {
@@ -18,9 +16,7 @@ resource "aws_sns_topic" "alerts" {
 }
 
 resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
-  for_each = var.lambda_functions
-
-  alarm_name          = "${each.value.function_name}-errors"
+  alarm_name          = "${var.lambda_function.function_name}-errors"
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = "1"
   metric_name         = "Errors"
@@ -32,6 +28,6 @@ resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
   alarm_actions       = [aws_sns_topic.alerts.arn]
 
   dimensions = {
-    FunctionName = each.value.function_name
+    FunctionName = var.lambda_function.function_name
   }
 }
