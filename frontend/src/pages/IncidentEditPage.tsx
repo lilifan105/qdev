@@ -28,7 +28,7 @@ function IncidentEditPage() {
     if (!id) return;
     try {
       const response = await getIncident(id);
-      const incident = response.data.data;
+      const incident = response.data.data || response.data;
       setFormData({
         title: incident.title,
         assignee: incident.assignee,

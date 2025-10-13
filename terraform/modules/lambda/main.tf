@@ -4,13 +4,7 @@ resource "null_resource" "prepare_lambda" {
   }
 
   provisioner "local-exec" {
-    command = <<-EOT
-      powershell -Command "
-        New-Item -ItemType Directory -Force -Path '${path.root}/.terraform/lambda/incidents' | Out-Null;
-        Copy-Item -Path '${path.root}/../lambda/incidents/*' -Destination '${path.root}/.terraform/lambda/incidents/' -Recurse -Force;
-        Copy-Item -Path '${path.root}/../lambda/common' -Destination '${path.root}/.terraform/lambda/incidents/common' -Recurse -Force
-      "
-    EOT
+    command = "powershell -Command \"New-Item -ItemType Directory -Force -Path '${path.root}/.terraform/lambda/incidents' | Out-Null; Copy-Item -Path '${path.root}/../lambda/incidents/*' -Destination '${path.root}/.terraform/lambda/incidents/' -Recurse -Force; Copy-Item -Path '${path.root}/../lambda/common' -Destination '${path.root}/.terraform/lambda/incidents/common' -Recurse -Force\""
   }
 }
 
@@ -89,7 +83,7 @@ resource "aws_lambda_function" "incidents" {
 
   environment {
     variables = {
-      TABLE_NAME = "${var.environment}-${var.dynamodb_table_name}"
+      TABLE_NAME = var.dynamodb_table_name
       ENVIRONMENT = var.environment
       POWERTOOLS_SERVICE_NAME = "incidents"
       LOG_LEVEL = "INFO"

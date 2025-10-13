@@ -25,7 +25,7 @@ export const getIncidents = (page = 1, limit = 20) => {
       }
     });
   }
-  return apiClient.get<{ data: { incidents: Incident[]; pagination: PaginationData } }>(`/incidents?page=${page}&limit=${limit}`);
+  return apiClient.get(`/incidents?page=${page}&limit=${limit}`);
 };
 
 export const getIncident = (id: string) => {
@@ -34,7 +34,7 @@ export const getIncident = (id: string) => {
     if (!incident) return Promise.reject(new Error('Not found'));
     return Promise.resolve({ data: { data: incident } });
   }
-  return apiClient.get<{ data: Incident }>(`/incidents/${id}`);
+  return apiClient.get(`/incidents/${id}`);
 };
 
 export const createIncident = (data: IncidentFormData) => {

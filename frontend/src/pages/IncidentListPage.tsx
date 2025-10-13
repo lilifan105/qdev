@@ -22,8 +22,9 @@ function IncidentListPage() {
     try {
       setLoading(true);
       const response = await getIncidents(currentPage, 10);
-      setIncidents(response.data.data.incidents);
-      setTotalPages(response.data.data.pagination.total_pages);
+      const data = response.data.data || response.data;
+      setIncidents(data.incidents);
+      setTotalPages(data.pagination.total_pages);
       setError(null);
     } catch (err) {
       setError('データの取得に失敗しました');

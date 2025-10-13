@@ -4,12 +4,7 @@ resource "null_resource" "prepare_layer" {
   }
 
   provisioner "local-exec" {
-    command = <<-EOT
-      powershell -Command "
-        New-Item -ItemType Directory -Force -Path '${path.root}/.terraform/layer/python' | Out-Null;
-        pip install -r '${path.root}/../lambda/incidents/requirements.txt' -t '${path.root}/.terraform/layer/python' --upgrade
-      "
-    EOT
+    command = "powershell -Command \"New-Item -ItemType Directory -Force -Path '${path.root}/.terraform/layer/python' | Out-Null; pip install -r '${path.root}/../lambda/incidents/requirements.txt' -t '${path.root}/.terraform/layer/python' --upgrade\""
   }
 }
 

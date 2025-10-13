@@ -21,7 +21,8 @@ function IncidentDetailPage() {
     try {
       setLoading(true);
       const response = await getIncident(id);
-      setIncident(response.data.data);
+      const data = response.data.data || response.data;
+      setIncident(data);
       setError(null);
     } catch (err) {
       setError('データの取得に失敗しました');
