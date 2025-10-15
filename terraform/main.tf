@@ -28,6 +28,12 @@ module "s3" {
   allowed_origins = var.allowed_origins
 }
 
+module "cognito" {
+  source = "./modules/cognito"
+  
+  environment = var.environment
+}
+
 module "lambda" {
   source = "./modules/lambda"
   
@@ -36,13 +42,15 @@ module "lambda" {
   dynamodb_table_arn  = module.dynamodb.table_arn
   s3_bucket_name      = module.s3.bucket_name
   s3_bucket_arn       = module.s3.bucket_arn
+  cognito_user_pool_id = module.cognito.user_pool_id
 }
 
 module "api_gateway" {
   source = "./modules/api_gateway"
   
-  environment = var.environment
-  lambda_function = module.lambda.function
+  environment           = var.environment
+  lambda_function       = module.lambda.function
+  cognito_user_pool_arn = module.cognito.user_pool_arn
 }
 
 module "cloudwatch" {

@@ -17,3 +17,18 @@ output "s3_bucket_arn" {
   description = "S3 bucket ARN"
   value       = module.s3.bucket_arn
 }
+
+output "cognito_user_pool_id" {
+  description = "Cognito User Pool ID"
+  value       = module.cognito.user_pool_id
+}
+
+output "cognito_client_id" {
+  description = "Cognito User Pool Client ID"
+  value       = module.cognito.client_id
+}
+
+output "cognito_user_pool_endpoint" {
+  description = "Cognito User Pool endpoint"
+  value       = module.cognito.user_pool_endpoint
+}

@@ -9,3 +9,8 @@ variable "lambda_function" {
     invoke_arn    = string
   })
 }
+
+variable "cognito_user_pool_arn" {
+  description = "Cognito User Pool ARN for API Gateway Authorizer"
+  type        = string
+}

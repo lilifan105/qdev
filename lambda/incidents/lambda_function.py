@@ -8,7 +8,8 @@ from datetime import datetime
 # commonモジュールは同じディレクトリにコピーされる
 from common.response import success_response, error_response
 from common.validator import validate_incident
-from common.logger import log_info, log_error
+from common.logger import log_info, log_error, log_auth_event
+from common.auth import AuthContext
 
 from aws_lambda_powertools import Logger, Tracer
 from aws_lambda_powertools.event_handler import APIGatewayRestResolver, CORSConfig
@@ -113,7 +114,8 @@ def get_incident(incident_id: str):
 def create_incident():
     """インシデント登録"""
     try:
-        log_info('API request started', method='POST', path='/incidents')
+        auth = AuthContext(app.current_event.raw_event)
+        log_info('API request started', method='POST', path='/incidents', user_id=auth.user_id)
         
         body = app.current_event.json_body
         
@@ -136,10 +138,18 @@ def create_incident():
             'image_urls': body.get('image_urls', []),
             'created_at': now,
             'updated_at': now,
-            'created_by': 'system'
+            'created_by': auth.user_id or 'system',
+            'created_by_email': auth.email or '',
+            'created_by_name': auth.name or ''
         }
         
         table.put_item(Item=item)
+        
+        if auth.is_authenticated():
+            log_auth_event('INCIDENT_CREATED', auth.user_id, {
+                'incident_id': incident_id,
+                'email': auth.email
+            })
         
         log_info('Incident created', incident_id=incident_id)
         return success_response(item)
@@ -156,7 +166,8 @@ def create_incident():
 def update_incident(incident_id: str):
     """インシデント更新"""
     try:
-        log_info('API request started', method='PUT', path=f'/incidents/{incident_id}')
+        auth = AuthContext(app.current_event.raw_event)
+        log_info('API request started', method='PUT', path=f'/incidents/{incident_id}', user_id=auth.user_id)
         
         body = app.current_event.json_body
         
@@ -174,7 +185,7 @@ def update_incident(incident_id: str):
         # 空の画像URLをフィルタリング
         image_urls = [url for url in body.get('image_urls', []) if url]
         
-        update_expr = 'SET title=:t, assignee=:a, due_date=:d, content=:c, #s=:st, image_urls=:img, updated_at=:u'
+        update_expr = 'SET title=:t, assignee=:a, due_date=:d, content=:c, #s=:st, image_urls=:img, updated_at=:u, updated_by=:ub'
         expr_values = {
             ':t': body['title'],
             ':a': body['assignee'],
@@ -182,7 +193,8 @@ def update_incident(incident_id: str):
             ':c': body['content'],
             ':st': body.get('status', 'open'),
             ':img': image_urls,
-            ':u': now
+            ':u': now,
+            ':ub': auth.user_id or 'system'
         }
         expr_names = {'#s': 'status'}
         
@@ -197,6 +209,12 @@ def update_incident(incident_id: str):
             ExpressionAttributeNames=expr_names,
             ReturnValues='ALL_NEW'
         )
+        
+        if auth.is_authenticated():
+            log_auth_event('INCIDENT_UPDATED', auth.user_id, {
+                'incident_id': incident_id,
+                'email': auth.email
+            })
         
         log_info('Incident updated', incident_id=incident_id)
         return success_response(response['Attributes'])
@@ -298,13 +316,20 @@ def get_image_url():
 def delete_incident(incident_id: str):
     """インシデント削除"""
     try:
-        log_info('API request started', method='DELETE', path=f'/incidents/{incident_id}')
+        auth = AuthContext(app.current_event.raw_event)
+        log_info('API request started', method='DELETE', path=f'/incidents/{incident_id}', user_id=auth.user_id)
         
         response = table.get_item(Key={'incident_id': incident_id})
         if 'Item' not in response:
             return error_response(404, 'INCIDENT_NOT_FOUND', '指定されたインシデントが見つかりません')
         
         table.delete_item(Key={'incident_id': incident_id})
+        
+        if auth.is_authenticated():
+            log_auth_event('INCIDENT_DELETED', auth.user_id, {
+                'incident_id': incident_id,
+                'email': auth.email
+            })
         
         log_info('Incident deleted', incident_id=incident_id)
         return success_response({'message': 'インシデントを削除しました'})

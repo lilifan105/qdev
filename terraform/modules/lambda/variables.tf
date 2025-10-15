@@ -19,3 +19,9 @@ variable "s3_bucket_arn" {
   type    = string
   default = ""
 }
+
+variable "cognito_user_pool_id" {
+  description = "Cognito User Pool ID"
+  type        = string
+  default     = ""
+}

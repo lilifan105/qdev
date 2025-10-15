@@ -4,7 +4,8 @@ resource "null_resource" "prepare_lambda" {
     validator = filemd5("${path.root}/../lambda/common/validator.py")
     response = filemd5("${path.root}/../lambda/common/response.py")
     logger = filemd5("${path.root}/../lambda/common/logger.py")
-    force_update = "2025-01-15-01"
+    auth = filemd5("${path.root}/../lambda/common/auth.py")
+    force_update = "2025-01-15-02"
   }
 
   provisioner "local-exec" {
@@ -106,6 +107,7 @@ resource "aws_lambda_function" "incidents" {
       ALLOWED_EXTENSIONS = "jpg,jpeg,png,gif"
       MAX_FILE_SIZE = "5242880"
       PRESIGNED_URL_EXPIRATION = "300"
+      COGNITO_USER_POOL_ID = var.cognito_user_pool_id
     }
   }
 
