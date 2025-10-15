@@ -4,6 +4,8 @@ import { getIncident } from '../api/incidents';
 import { Incident } from '../types/incident';
 import Loading from '../components/common/Loading';
 import IncidentDetail from '../components/incidents/IncidentDetail';
+import ReadOnlyBanner from '../components/ReadOnlyBanner';
+import { useOwnership } from '../hooks/useOwnership';
 
 function IncidentDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -11,6 +13,7 @@ function IncidentDetailPage() {
   const [incident, setIncident] = useState<Incident | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { canEdit } = useOwnership();
 
   useEffect(() => {
     fetchIncident();
@@ -37,6 +40,7 @@ function IncidentDetailPage() {
 
   return (
     <div className="bg-white rounded-lg shadow-md p-6">
+      <ReadOnlyBanner />
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold text-gray-900">インシデント詳細</h1>
         <div className="flex gap-3">
@@ -46,12 +50,14 @@ function IncidentDetailPage() {
           >
             戻る
           </button>
-          <button 
-            onClick={() => navigate(`/incidents/${id}/edit`)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
-          >
-            編集
-          </button>
+          {incident && canEdit(incident) && (
+            <button 
+              onClick={() => navigate(`/incidents/${id}/edit`)}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+            >
+              編集
+            </button>
+          )}
         </div>
       </div>
 

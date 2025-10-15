@@ -17,3 +17,12 @@ output "client_id" {
   description = "Cognito User Pool Client ID"
   value       = aws_cognito_user_pool_client.web.id
 }
+
+output "user_group_names" {
+  description = "Cognito User Group names"
+  value = {
+    admin    = aws_cognito_user_group.admin.name
+    user     = aws_cognito_user_group.user.name
+    readonly = aws_cognito_user_group.readonly.name
+  }
+}

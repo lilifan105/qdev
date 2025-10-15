@@ -9,6 +9,10 @@ export interface Incident {
   image_urls?: string[];
   created_at: string;
   updated_at: string;
+  created_by?: string;
+  created_by_email?: string;
+  created_by_name?: string;
+  updated_by?: string;
 }
 
 export interface IncidentFormData {

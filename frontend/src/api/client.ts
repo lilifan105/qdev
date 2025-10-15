@@ -28,6 +28,10 @@ apiClient.interceptors.response.use(
       AuthTokenManager.clearTokens();
       window.location.href = '/login';
     }
+    if (error.response?.status === 403) {
+      const errorData = error.response.data as any;
+      alert(errorData?.error?.message || 'この操作を実行する権限がありません');
+    }
     return Promise.reject(error);
   }
 );

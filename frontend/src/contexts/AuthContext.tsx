@@ -2,10 +2,13 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { CognitoIdentityProviderClient, InitiateAuthCommand, SignUpCommand, ConfirmSignUpCommand } from "@aws-sdk/client-cognito-identity-provider";
 import AuthTokenManager from '../utils/authToken';
 
+export type Role = 'Admin' | 'User' | 'ReadOnly';
+
 interface User {
   id: string;
   email: string;
   name: string;
+  role: Role;
 }
 
 interface AuthContextType {
@@ -28,6 +31,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     region: process.env.REACT_APP_AWS_REGION || 'ap-northeast-1'
   });
 
+  const getRoleFromToken = (idToken: string): Role => {
+    const payload = JSON.parse(atob(idToken.split('.')[1]));
+    const groups = payload['cognito:groups'] || [];
+    
+    if (groups.includes('Admin')) return 'Admin';
+    if (groups.includes('ReadOnly')) return 'ReadOnly';
+    return 'User';
+  };
+
   useEffect(() => {
     const initAuth = async () => {
       const tokens = AuthTokenManager.getTokens();
@@ -36,7 +48,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser({
           id: payload.sub,
           email: payload.email,
-          name: payload.name || ''
+          name: payload.name || '',
+          role: getRoleFromToken(tokens.idToken)
         });
       }
       setIsLoading(false);
@@ -70,7 +83,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser({
         id: payload.sub,
         email: payload.email,
-        name: payload.name || ''
+        name: payload.name || '',
+        role: getRoleFromToken(tokens.idToken)
       });
     }
   };

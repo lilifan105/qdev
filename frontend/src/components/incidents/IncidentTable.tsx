@@ -1,5 +1,6 @@
 import React from 'react';
 import { Incident } from '../../types/incident';
+import { useOwnership } from '../../hooks/useOwnership';
 
 interface IncidentTableProps {
   incidents: Incident[];
@@ -8,6 +9,8 @@ interface IncidentTableProps {
 }
 
 function IncidentTable({ incidents, onRowClick, onEdit }: IncidentTableProps) {
+  const { canEdit } = useOwnership();
+  
   return (
     <div className="overflow-hidden shadow ring-1 ring-black ring-opacity-5 rounded-lg">
       <table className="min-w-full divide-y divide-gray-300 bg-white">
@@ -50,15 +53,17 @@ function IncidentTable({ incidents, onRowClick, onEdit }: IncidentTableProps) {
                 </span>
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm">
-                <button 
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onEdit(incident.incident_id);
-                  }}
-                  className="text-blue-600 hover:text-blue-900 font-medium"
-                >
-                  編集
-                </button>
+                {canEdit(incident) && (
+                  <button 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEdit(incident.incident_id);
+                    }}
+                    className="text-blue-600 hover:text-blue-900 font-medium"
+                  >
+                    編集
+                  </button>
+                )}
               </td>
             </tr>
           ))}

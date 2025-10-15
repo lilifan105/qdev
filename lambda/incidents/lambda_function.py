@@ -10,6 +10,7 @@ from common.response import success_response, error_response
 from common.validator import validate_incident
 from common.logger import log_info, log_error, log_auth_event
 from common.auth import AuthContext
+from common.authorization import get_user_role, check_permission, check_owner_or_admin, Permission
 
 from aws_lambda_powertools import Logger, Tracer
 from aws_lambda_powertools.event_handler import APIGatewayRestResolver, CORSConfig
@@ -115,7 +116,15 @@ def create_incident():
     """インシデント登録"""
     try:
         auth = AuthContext(app.current_event.raw_event)
-        log_info('API request started', method='POST', path='/incidents', user_id=auth.user_id)
+        role = get_user_role(auth.claims)
+        log_info('API request started', method='POST', path='/incidents', user_id=auth.user_id, role=role.value)
+        
+        # 作成権限チェック
+        try:
+            check_permission(role, Permission.CREATE)
+        except PermissionError as e:
+            log_error('Permission denied', user_id=auth.user_id, role=role.value, permission='create')
+            return error_response(403, 'FORBIDDEN', str(e))
         
         body = app.current_event.json_body
         
@@ -167,7 +176,15 @@ def update_incident(incident_id: str):
     """インシデント更新"""
     try:
         auth = AuthContext(app.current_event.raw_event)
-        log_info('API request started', method='PUT', path=f'/incidents/{incident_id}', user_id=auth.user_id)
+        role = get_user_role(auth.claims)
+        log_info('API request started', method='PUT', path=f'/incidents/{incident_id}', user_id=auth.user_id, role=role.value)
+        
+        # 更新権限チェック
+        try:
+            check_permission(role, Permission.UPDATE)
+        except PermissionError as e:
+            log_error('Permission denied', user_id=auth.user_id, role=role.value, permission='update')
+            return error_response(403, 'FORBIDDEN', str(e))
         
         body = app.current_event.json_body
         
@@ -179,6 +196,13 @@ def update_incident(incident_id: str):
         response = table.get_item(Key={'incident_id': incident_id})
         if 'Item' not in response:
             return error_response(404, 'INCIDENT_NOT_FOUND', '指定されたインシデントが見つかりません')
+        
+        # 所有者または管理者チェック
+        try:
+            check_owner_or_admin(role, auth.user_id, response['Item'])
+        except PermissionError as e:
+            log_error('Not owner', user_id=auth.user_id, incident_id=incident_id)
+            return error_response(403, 'NOT_OWNER', str(e))
         
         now = datetime.utcnow().isoformat() + 'Z'
         
@@ -231,7 +255,16 @@ def update_incident(incident_id: str):
 def generate_upload_url():
     """画像アップロード用署名付きURL生成"""
     try:
-        log_info('API request started', method='POST', path='/incidents/upload-url')
+        auth = AuthContext(app.current_event.raw_event)
+        role = get_user_role(auth.claims)
+        log_info('API request started', method='POST', path='/incidents/upload-url', user_id=auth.user_id, role=role.value)
+        
+        # 作成権限チェック
+        try:
+            check_permission(role, Permission.CREATE)
+        except PermissionError as e:
+            log_error('Permission denied', user_id=auth.user_id, role=role.value, permission='create')
+            return error_response(403, 'FORBIDDEN', str(e))
         
         body = app.current_event.json_body
         file_name = body.get('file_name')
@@ -317,11 +350,26 @@ def delete_incident(incident_id: str):
     """インシデント削除"""
     try:
         auth = AuthContext(app.current_event.raw_event)
-        log_info('API request started', method='DELETE', path=f'/incidents/{incident_id}', user_id=auth.user_id)
+        role = get_user_role(auth.claims)
+        log_info('API request started', method='DELETE', path=f'/incidents/{incident_id}', user_id=auth.user_id, role=role.value)
+        
+        # 削除権限チェック
+        try:
+            check_permission(role, Permission.DELETE)
+        except PermissionError as e:
+            log_error('Permission denied', user_id=auth.user_id, role=role.value, permission='delete')
+            return error_response(403, 'FORBIDDEN', str(e))
         
         response = table.get_item(Key={'incident_id': incident_id})
         if 'Item' not in response:
             return error_response(404, 'INCIDENT_NOT_FOUND', '指定されたインシデントが見つかりません')
+        
+        # 所有者または管理者チェック
+        try:
+            check_owner_or_admin(role, auth.user_id, response['Item'])
+        except PermissionError as e:
+            log_error('Not owner', user_id=auth.user_id, incident_id=incident_id)
+            return error_response(403, 'NOT_OWNER', str(e))
         
         table.delete_item(Key={'incident_id': incident_id})
         
