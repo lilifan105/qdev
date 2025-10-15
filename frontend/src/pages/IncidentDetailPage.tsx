@@ -56,6 +56,30 @@ function IncidentDetailPage() {
       </div>
 
       <IncidentDetail incident={incident} />
+
+      {incident.image_urls && incident.image_urls.length > 0 && (
+        <div className="mt-6">
+          <h2 className="text-xl font-bold text-gray-900 mb-3">添付画像</h2>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {incident.image_urls.map((url, index) => (
+              <a
+                key={index}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block"
+              >
+                <img
+                  src={url}
+                  alt={`添付画像 ${index + 1}`}
+                  className="w-full h-48 object-cover rounded border hover:opacity-75 transition-opacity cursor-pointer"
+                  loading="lazy"
+                />
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

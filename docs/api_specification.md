@@ -299,7 +299,7 @@ DELETE /incidents/550e8400-e29b-41d4-a716-446655440000
 
 **エンドポイント**: `POST /incidents/upload-url`
 
-**説明**: S3署名付きURLを生成
+**説明**: S3署名付きURLを生成し、フロントエンドからS3へ直接アップロードするためのURLを返却
 
 **リクエストボディ**:
 ```json
@@ -315,17 +315,44 @@ DELETE /incidents/550e8400-e29b-41d4-a716-446655440000
 | file_name | ○ | 拡張子: jpg, jpeg, png, gif |
 | content_type | ○ | image/jpeg, image/png, image/gif |
 
+**リクエスト例**:
+```
+POST /incidents/upload-url
+Content-Type: application/json
+
+{
+  "file_name": "error_screenshot.png",
+  "content_type": "image/png"
+}
+```
+
 **レスポンス例**:
 ```json
 {
   "status": "success",
   "data": {
-    "upload_url": "https://s3.amazonaws.com/bucket/path?signature=xxx",
-    "image_url": "https://cloudfront.net/images/xxx.png",
+    "upload_url": "https://dev-incident-images.s3.ap-northeast-1.amazonaws.com/images/550e8400-e29b-41d4-a716-446655440000.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=...",
+    "image_url": "https://dev-incident-images.s3.ap-northeast-1.amazonaws.com/images/550e8400-e29b-41d4-a716-446655440000.png",
     "expires_in": 300
   }
 }
 ```
+
+**エラーレスポンス例**:
+```json
+{
+  "status": "error",
+  "error": {
+    "code": "INVALID_FILE_TYPE",
+    "message": "サポートされていないファイル形式です。JPEG、PNG、GIFのみアップロード可能です。"
+  }
+}
+```
+
+**使用方法**:
+1. このAPIで署名付きURLを取得
+2. フロントエンドから`upload_url`へPUTリクエストで画像をアップロード
+3. インシデント登録時に`image_url`を使用
 
 ---
 
@@ -333,22 +360,75 @@ DELETE /incidents/550e8400-e29b-41d4-a716-446655440000
 
 **エンドポイント**: `POST /incidents`
 
+**説明**: 画像URLを含むインシデントを登録
+
 **リクエストボディ**:
 ```json
 {
   "title": "システムエラー調査",
   "assignee": "山田太郎",
   "due_date": "2024-12-31",
-  "content": "本番環境でエラーが発生しています。",
+  "content": "本番環境でエラーが発生しています。スクリーンショットを添付します。",
   "image_urls": [
-    "https://cloudfront.net/images/xxx.png",
-    "https://cloudfront.net/images/yyy.png"
+    "https://dev-incident-images.s3.ap-northeast-1.amazonaws.com/images/xxx.png",
+    "https://dev-incident-images.s3.ap-northeast-1.amazonaws.com/images/yyy.png"
   ]
 }
 ```
 
 **バリデーション**:
-- image_urls: 最大5件、各URLは有効なS3 URL
+| フィールド | 必須 | 制約 |
+|-----------|------|------|
+| image_urls | × | 配列、最大5件、各URLは有効なS3 URL |
+
+**レスポンス例**:
+```json
+{
+  "status": "success",
+  "data": {
+    "incident_id": "550e8400-e29b-41d4-a716-446655440000",
+    "title": "システムエラー調査",
+    "assignee": "山田太郎",
+    "due_date": "2024-12-31",
+    "content": "本番環境でエラーが発生しています。スクリーンショットを添付します。",
+    "status": "open",
+    "completed_date": null,
+    "image_urls": [
+      "https://dev-incident-images.s3.ap-northeast-1.amazonaws.com/images/xxx.png",
+      "https://dev-incident-images.s3.ap-northeast-1.amazonaws.com/images/yyy.png"
+    ],
+    "created_at": "2024-01-01T10:00:00Z",
+    "updated_at": "2024-01-01T10:00:00Z",
+    "created_by": "system"
+  }
+}
+```
+
+---
+
+### 3.3 インシデント更新（画像付き）
+
+**エンドポイント**: `PUT /incidents/{incident_id}`
+
+**説明**: 画像URLを含むインシデントを更新
+
+**リクエストボディ**:
+```json
+{
+  "title": "システムエラー調査",
+  "assignee": "山田太郎",
+  "due_date": "2024-12-31",
+  "content": "追加の画像を添付しました。",
+  "status": "open",
+  "image_urls": [
+    "https://dev-incident-images.s3.ap-northeast-1.amazonaws.com/images/xxx.png",
+    "https://dev-incident-images.s3.ap-northeast-1.amazonaws.com/images/yyy.png",
+    "https://dev-incident-images.s3.ap-northeast-1.amazonaws.com/images/zzz.png"
+  ]
+}
+```
+
+**注意**: 画像を削除する場合は、image_urls配列から該当URLを除外して送信
 
 ---
 
@@ -484,7 +564,10 @@ GET /analytics/dashboard?period=week
 | FORBIDDEN | 権限エラー | 403 |
 | INTERNAL_ERROR | サーバーエラー | 500 |
 | INVALID_FILE_TYPE | 不正なファイル形式 | 400 |
-| FILE_TOO_LARGE | ファイルサイズ超過 | 400 |
+| FILE_TOO_LARGE | ファイルサイズ超過（5MB超） | 400 |
+| TOO_MANY_FILES | 添付数超過（5枚超） | 400 |
+| UPLOAD_FAILED | S3アップロード失敗 | 500 |
+| INVALID_IMAGE_URL | 不正な画像URL | 400 |
 
 ---
 

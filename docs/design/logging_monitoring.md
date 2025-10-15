@@ -214,6 +214,42 @@ fields @timestamp, user_id
 - S3アップロードログ
 - 画像処理ログ
 
+**署名付きURL生成ログ**:
+```json
+{
+  "timestamp": "2024-01-01T10:00:00Z",
+  "level": "INFO",
+  "event": "presigned_url_generated",
+  "file_name": "screenshot.png",
+  "content_type": "image/png",
+  "s3_key": "images/550e8400.png",
+  "expires_in": 300
+}
+```
+
+**画像アップロードエラーログ**:
+```json
+{
+  "timestamp": "2024-01-01T10:00:00Z",
+  "level": "ERROR",
+  "event": "image_upload_failed",
+  "error_code": "INVALID_FILE_TYPE",
+  "file_name": "document.pdf",
+  "message": "サポートされていないファイル形式です"
+}
+```
+
+**画像削除ログ**:
+```json
+{
+  "timestamp": "2024-01-01T10:00:00Z",
+  "level": "INFO",
+  "event": "image_removed",
+  "incident_id": "550e8400",
+  "image_url": "https://bucket.s3.amazonaws.com/images/xxx.png"
+}
+```
+
 ### 7.3 第三段階
 - Cognito認証ログ
 - トークン検証ログ

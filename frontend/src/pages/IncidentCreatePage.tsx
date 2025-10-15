@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { createIncident } from '../api/incidents';
 import { IncidentFormData } from '../types/incident';
 import IncidentForm from '../components/incidents/IncidentForm';
+import ImageUploader from '../components/common/ImageUploader';
 
 function IncidentCreatePage() {
   const navigate = useNavigate();
@@ -10,7 +11,8 @@ function IncidentCreatePage() {
     title: '',
     assignee: '',
     due_date: '',
-    content: ''
+    content: '',
+    image_urls: []
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
@@ -64,6 +66,12 @@ function IncidentCreatePage() {
         mode="create"
         loading={loading}
       />
+      <div className="mt-6">
+        <ImageUploader
+          images={formData.image_urls || []}
+          onImagesChange={(images) => setFormData({ ...formData, image_urls: images })}
+        />
+      </div>
     </div>
   );
 }

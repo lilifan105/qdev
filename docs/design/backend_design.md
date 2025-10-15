@@ -10,6 +10,7 @@
 | incidents-create | 登録 | API Gateway |
 | incidents-update | 更新 | API Gateway |
 | incidents-delete | 削除 | API Gateway |
+| incidents-upload-url | 画像アップロード用署名付きURL生成 | API Gateway |
 
 ### 1.2 共通設定
 - Runtime: Python 3.11
@@ -112,6 +113,27 @@ def lambda_handler(event, context):
 **入力**: incident_id  
 **出力**: success message  
 **エラー**: 404, 500
+
+### 2.6 incidents-upload-url
+```python
+# handler: lambda_function.lambda_handler
+# Method: POST /incidents/upload-url
+
+def lambda_handler(event, context):
+    # リクエストボディ取得
+    body = json.loads(event['body'])
+    file_name = body['file_name']
+    content_type = body['content_type']
+    
+    # ファイル形式バリデーション
+    # S3署名付きURL生成（PUT用）
+    # CloudFront URL生成（GET用）
+    # レスポンス返却
+```
+
+**入力**: file_name, content_type  
+**出力**: upload_url, image_url, expires_in  
+**エラー**: 400, 500
 
 ---
 
@@ -343,6 +365,15 @@ LOG_LEVEL: INFO
         "dynamodb:Scan"
       ],
       "Resource": "arn:aws:dynamodb:*:*:table/incidents"
+    },
+    {
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject",
+        "s3:DeleteObject"
+      ],
+      "Resource": "arn:aws:s3:::incident-images-bucket/*"
     },
     {
       "Effect": "Allow",

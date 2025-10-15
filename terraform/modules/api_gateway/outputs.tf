@@ -1,5 +1,5 @@
 output "api_url" {
-  value = aws_api_gateway_deployment.incidents.invoke_url
+  value = aws_api_gateway_stage.incidents.invoke_url
 }
 
 output "api_id" {

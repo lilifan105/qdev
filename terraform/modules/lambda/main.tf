@@ -1,10 +1,13 @@
 resource "null_resource" "prepare_lambda" {
   triggers = {
-    code_hash = filemd5("${path.root}/../lambda/incidents/lambda_function.py")
+    lambda_code = filemd5("${path.root}/../lambda/incidents/lambda_function.py")
+    validator = filemd5("${path.root}/../lambda/common/validator.py")
+    response = filemd5("${path.root}/../lambda/common/response.py")
+    logger = filemd5("${path.root}/../lambda/common/logger.py")
   }
 
   provisioner "local-exec" {
-    command = "powershell -Command \"New-Item -ItemType Directory -Force -Path '${path.root}/.terraform/lambda/incidents' | Out-Null; Copy-Item -Path '${path.root}/../lambda/incidents/*' -Destination '${path.root}/.terraform/lambda/incidents/' -Recurse -Force; Copy-Item -Path '${path.root}/../lambda/common' -Destination '${path.root}/.terraform/lambda/incidents/common' -Recurse -Force\""
+    command = "powershell -Command \"Remove-Item -Path '${path.root}/.terraform/lambda/incidents' -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force -Path '${path.root}/.terraform/lambda/incidents' | Out-Null; Copy-Item -Path '${path.root}/../lambda/incidents/*' -Destination '${path.root}/.terraform/lambda/incidents/' -Force; Copy-Item -Path '${path.root}/../lambda/common' -Destination '${path.root}/.terraform/lambda/incidents/common' -Recurse -Force\""
   }
 }
 
@@ -65,6 +68,15 @@ resource "aws_iam_role_policy" "lambda_policy" {
           "xray:PutTelemetryRecords"
         ]
         Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:GetObject",
+          "s3:DeleteObject"
+        ]
+        Resource = "${var.s3_bucket_arn}/*"
       }
     ]
   })
@@ -84,9 +96,14 @@ resource "aws_lambda_function" "incidents" {
   environment {
     variables = {
       TABLE_NAME = var.dynamodb_table_name
+      BUCKET_NAME = var.s3_bucket_name
       ENVIRONMENT = var.environment
       POWERTOOLS_SERVICE_NAME = "incidents"
       LOG_LEVEL = "INFO"
+      REGION = "ap-northeast-1"
+      ALLOWED_EXTENSIONS = "jpg,jpeg,png,gif"
+      MAX_FILE_SIZE = "5242880"
+      PRESIGNED_URL_EXPIRATION = "300"
     }
   }
 

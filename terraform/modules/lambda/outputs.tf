@@ -5,3 +5,7 @@ output "function" {
     invoke_arn    = aws_lambda_function.incidents.invoke_arn
   }
 }
+
+output "role_arn" {
+  value = aws_iam_role.lambda_role.arn
+}

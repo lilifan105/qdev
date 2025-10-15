@@ -21,6 +21,13 @@ app = APIGatewayRestResolver(cors=cors_config)
 
 dynamodb = boto3.resource('dynamodb')
 table = dynamodb.Table(os.environ.get('TABLE_NAME', 'incidents'))
+s3_client = boto3.client('s3')
+
+BUCKET_NAME = os.environ.get('BUCKET_NAME', '')
+REGION = os.environ.get('REGION', 'ap-northeast-1')
+ALLOWED_EXTENSIONS = os.environ.get('ALLOWED_EXTENSIONS', 'jpg,jpeg,png,gif').split(',')
+MAX_FILE_SIZE = int(os.environ.get('MAX_FILE_SIZE', '5242880'))
+PRESIGNED_URL_EXPIRATION = int(os.environ.get('PRESIGNED_URL_EXPIRATION', '300'))
 
 @app.get("/incidents")
 @tracer.capture_method
@@ -45,6 +52,15 @@ def list_incidents():
         start_idx = (page - 1) * limit
         end_idx = start_idx + limit
         paginated_items = items[start_idx:end_idx]
+        
+        # S3キーから署名付きURLを生成
+        for item in paginated_items:
+            if item.get('image_urls'):
+                item['image_urls'] = [s3_client.generate_presigned_url(
+                    'get_object',
+                    Params={'Bucket': BUCKET_NAME, 'Key': key},
+                    ExpiresIn=PRESIGNED_URL_EXPIRATION
+                ) for key in item['image_urls'] if key]
         
         result = {
             'incidents': paginated_items,
@@ -76,6 +92,14 @@ def get_incident(incident_id: str):
         if not item:
             log_info('Incident not found', incident_id=incident_id)
             return error_response(404, 'INCIDENT_NOT_FOUND', '指定されたインシデントが見つかりません')
+        
+        # S3キーから署名付きURLを生成
+        if item.get('image_urls'):
+            item['image_urls'] = [s3_client.generate_presigned_url(
+                'get_object',
+                Params={'Bucket': BUCKET_NAME, 'Key': key},
+                ExpiresIn=PRESIGNED_URL_EXPIRATION
+            ) for key in item['image_urls'] if key]
         
         log_info('API request completed', status_code=200, incident_id=incident_id)
         return success_response(item)
@@ -146,13 +170,14 @@ def update_incident(incident_id: str):
             return error_response(404, 'INCIDENT_NOT_FOUND', '指定されたインシデントが見つかりません')
         
         now = datetime.utcnow().isoformat() + 'Z'
-        update_expr = 'SET title=:t, assignee=:a, due_date=:d, content=:c, #s=:st, updated_at=:u'
+        update_expr = 'SET title=:t, assignee=:a, due_date=:d, content=:c, #s=:st, image_urls=:img, updated_at=:u'
         expr_values = {
             ':t': body['title'],
             ':a': body['assignee'],
             ':d': body['due_date'],
             ':c': body['content'],
             ':st': body.get('status', 'open'),
+            ':img': body.get('image_urls', []),
             ':u': now
         }
         expr_names = {'#s': 'status'}
@@ -177,6 +202,91 @@ def update_incident(incident_id: str):
         return error_response(400, 'VALIDATION_ERROR', '不正なJSONフォーマットです')
     except Exception as e:
         log_error('API request failed', error=str(e))
+        return error_response(500, 'INTERNAL_ERROR', 'サーバーエラーが発生しました')
+
+@app.post("/incidents/upload-url")
+@tracer.capture_method
+def generate_upload_url():
+    """画像アップロード用署名付きURL生成"""
+    try:
+        log_info('API request started', method='POST', path='/incidents/upload-url')
+        
+        body = app.current_event.json_body
+        file_name = body.get('file_name')
+        content_type = body.get('content_type')
+        
+        if not file_name or not content_type:
+            return error_response(400, 'VALIDATION_ERROR', 'file_nameとcontent_typeは必須です')
+        
+        # ファイル拡張子チェック
+        ext = file_name.split('.')[-1].lower()
+        if ext not in ALLOWED_EXTENSIONS:
+            log_error('Invalid file type', file_name=file_name, extension=ext)
+            return error_response(400, 'INVALID_FILE_TYPE', 
+                'サポートされていないファイル形式です。JPEG、PNG、GIFのみアップロード可能です。')
+        
+        # Content-Typeチェック
+        allowed_types = ['image/jpeg', 'image/png', 'image/gif']
+        if content_type not in allowed_types:
+            log_error('Invalid content type', content_type=content_type)
+            return error_response(400, 'INVALID_CONTENT_TYPE', '不正なContent-Typeです')
+        
+        # ユニークなファイル名生成
+        unique_file_name = f"{uuid.uuid4()}.{ext}"
+        s3_key = f"images/{unique_file_name}"
+        
+        # 署名付きURL生成(アップロード用)
+        upload_url = s3_client.generate_presigned_url(
+            'put_object',
+            Params={
+                'Bucket': BUCKET_NAME,
+                'Key': s3_key,
+                'ContentType': content_type
+            },
+            ExpiresIn=PRESIGNED_URL_EXPIRATION,
+            HttpMethod='PUT'
+        )
+        
+        result = {
+            'upload_url': upload_url,
+            's3_key': s3_key,
+            'expires_in': PRESIGNED_URL_EXPIRATION
+        }
+        
+        log_info('Presigned URL generated', s3_key=s3_key, expires_in=PRESIGNED_URL_EXPIRATION)
+        return success_response(result)
+        
+    except json.JSONDecodeError:
+        log_error('Invalid JSON')
+        return error_response(400, 'VALIDATION_ERROR', '不正なJSONフォーマットです')
+    except Exception as e:
+        log_error('Failed to generate presigned URL', error=str(e))
+        return error_response(500, 'INTERNAL_ERROR', 'サーバーエラーが発生しました')
+
+@app.get("/incidents/image-url")
+@tracer.capture_method
+def get_image_url():
+    """画像取得用署名付きURL生成"""
+    try:
+        params = app.current_event.query_string_parameters or {}
+        s3_key = params.get('s3_key')
+        
+        if not s3_key:
+            return error_response(400, 'VALIDATION_ERROR', 's3_keyは必須です')
+        
+        image_url = s3_client.generate_presigned_url(
+            'get_object',
+            Params={
+                'Bucket': BUCKET_NAME,
+                'Key': s3_key
+            },
+            ExpiresIn=PRESIGNED_URL_EXPIRATION
+        )
+        
+        return success_response({'image_url': image_url, 'expires_in': PRESIGNED_URL_EXPIRATION})
+        
+    except Exception as e:
+        log_error('Failed to generate image URL', error=str(e))
         return error_response(500, 'INTERNAL_ERROR', 'サーバーエラーが発生しました')
 
 @app.delete("/incidents/<incident_id>")

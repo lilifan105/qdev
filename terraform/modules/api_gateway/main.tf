@@ -151,7 +151,6 @@ resource "aws_api_gateway_deployment" "incidents" {
   ]
 
   rest_api_id = aws_api_gateway_rest_api.incidents_api.id
-  stage_name  = var.environment
 
   triggers = {
     redeployment = sha1(jsonencode([
@@ -165,4 +164,10 @@ resource "aws_api_gateway_deployment" "incidents" {
   lifecycle {
     create_before_destroy = true
   }
+}
+
+resource "aws_api_gateway_stage" "incidents" {
+  deployment_id = aws_api_gateway_deployment.incidents.id
+  rest_api_id   = aws_api_gateway_rest_api.incidents_api.id
+  stage_name    = var.environment
 }

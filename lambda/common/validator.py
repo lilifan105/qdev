@@ -51,4 +51,11 @@ def validate_incident(data, is_update=False):
                 except ValueError:
                     errors.append('completed_date: YYYY-MM-DD形式で入力してください')
     
+    # 画像URL
+    if data.get('image_urls'):
+        if not isinstance(data['image_urls'], list):
+            errors.append('image_urls: 配列で指定してください')
+        elif len(data['image_urls']) > 5:
+            errors.append('image_urls: 最大5件まで添付できます')
+    
     return errors

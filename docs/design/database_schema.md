@@ -29,7 +29,7 @@ Billing Mode: オンデマンド
 | content | String | ○ | 内容（最大5000文字） |
 | status | String | ○ | open/closed |
 | completed_date | String | - | 完了日（YYYY-MM-DD） |
-| image_urls | List | - | 画像URL配列 |
+| image_urls | List | - | 画像URL配列（最大5件） |
 | created_at | String | ○ | ISO 8601形式 |
 | updated_at | String | ○ | ISO 8601形式 |
 | created_by | String | ○ | ユーザーID |
@@ -84,7 +84,10 @@ Sort Key: date (String)
   "content": "本番環境でエラーが発生しています。",
   "status": "open",
   "completed_date": null,
-  "image_urls": [],
+  "image_urls": [
+    "https://dev-incident-images.s3.ap-northeast-1.amazonaws.com/images/550e8400.png",
+    "https://dev-incident-images.s3.ap-northeast-1.amazonaws.com/images/660e9500.jpg"
+  ],
   "created_at": "2024-01-01T10:00:00Z",
   "updated_at": "2024-01-01T10:00:00Z",
   "created_by": "user123"

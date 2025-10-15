@@ -6,6 +6,7 @@ export interface Incident {
   status: 'open' | 'closed';
   completed_date?: string;
   content: string;
+  image_urls?: string[];
   created_at: string;
   updated_at: string;
 }
@@ -17,6 +18,7 @@ export interface IncidentFormData {
   content: string;
   status?: 'open' | 'closed';
   completed_date?: string;
+  image_urls?: string[];
 }
 
 export interface PaginationData {

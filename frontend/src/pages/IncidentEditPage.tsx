@@ -4,6 +4,7 @@ import { getIncident, updateIncident, deleteIncident } from '../api/incidents';
 import { IncidentFormData } from '../types/incident';
 import Loading from '../components/common/Loading';
 import IncidentForm from '../components/incidents/IncidentForm';
+import ImageUploader from '../components/common/ImageUploader';
 
 function IncidentEditPage() {
   const { id } = useParams<{ id: string }>();
@@ -14,7 +15,8 @@ function IncidentEditPage() {
     due_date: '',
     content: '',
     status: 'open',
-    completed_date: ''
+    completed_date: '',
+    image_urls: []
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -35,7 +37,8 @@ function IncidentEditPage() {
         due_date: incident.due_date,
         content: incident.content,
         status: incident.status,
-        completed_date: incident.completed_date || ''
+        completed_date: incident.completed_date || '',
+        image_urls: incident.image_urls || []
       });
     } catch (err) {
       alert('データの取得に失敗しました');
@@ -110,6 +113,12 @@ function IncidentEditPage() {
         mode="edit"
         loading={submitting}
       />
+      <div className="mt-6">
+        <ImageUploader
+          images={formData.image_urls || []}
+          onImagesChange={(images) => setFormData({ ...formData, image_urls: images })}
+        />
+      </div>
     </div>
   );
 }

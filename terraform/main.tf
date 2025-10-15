@@ -20,12 +20,22 @@ module "dynamodb" {
   table_name  = var.dynamodb_table_name
 }
 
+module "s3" {
+  source = "./modules/s3"
+  
+  environment     = var.environment
+  account_id      = var.account_id
+  allowed_origins = var.allowed_origins
+}
+
 module "lambda" {
   source = "./modules/lambda"
   
-  environment       = var.environment
+  environment         = var.environment
   dynamodb_table_name = module.dynamodb.table_name
   dynamodb_table_arn  = module.dynamodb.table_arn
+  s3_bucket_name      = module.s3.bucket_name
+  s3_bucket_arn       = module.s3.bucket_arn
 }
 
 module "api_gateway" {
@@ -41,3 +51,5 @@ module "cloudwatch" {
   environment = var.environment
   lambda_function = module.lambda.function
 }
+
+
