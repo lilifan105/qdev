@@ -170,6 +170,10 @@ def update_incident(incident_id: str):
             return error_response(404, 'INCIDENT_NOT_FOUND', '指定されたインシデントが見つかりません')
         
         now = datetime.utcnow().isoformat() + 'Z'
+        
+        # 空の画像URLをフィルタリング
+        image_urls = [url for url in body.get('image_urls', []) if url]
+        
         update_expr = 'SET title=:t, assignee=:a, due_date=:d, content=:c, #s=:st, image_urls=:img, updated_at=:u'
         expr_values = {
             ':t': body['title'],
@@ -177,7 +181,7 @@ def update_incident(incident_id: str):
             ':d': body['due_date'],
             ':c': body['content'],
             ':st': body.get('status', 'open'),
-            ':img': body.get('image_urls', []),
+            ':img': image_urls,
             ':u': now
         }
         expr_names = {'#s': 'status'}

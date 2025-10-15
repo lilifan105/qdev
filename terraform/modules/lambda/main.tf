@@ -4,10 +4,11 @@ resource "null_resource" "prepare_lambda" {
     validator = filemd5("${path.root}/../lambda/common/validator.py")
     response = filemd5("${path.root}/../lambda/common/response.py")
     logger = filemd5("${path.root}/../lambda/common/logger.py")
+    force_update = "2025-01-15-01"
   }
 
   provisioner "local-exec" {
-    command = "powershell -Command \"Remove-Item -Path '${path.root}/.terraform/lambda/incidents' -Recurse -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force -Path '${path.root}/.terraform/lambda/incidents' | Out-Null; Copy-Item -Path '${path.root}/../lambda/incidents/*' -Destination '${path.root}/.terraform/lambda/incidents/' -Force; Copy-Item -Path '${path.root}/../lambda/common' -Destination '${path.root}/.terraform/lambda/incidents/common' -Recurse -Force\""
+    command = "powershell -Command \"Remove-Item -Path '${path.root}/.terraform/lambda/incidents' -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item -Path '${path.root}/.terraform/lambda/incidents.zip' -Force -ErrorAction SilentlyContinue; New-Item -ItemType Directory -Force -Path '${path.root}/.terraform/lambda/incidents' | Out-Null; Copy-Item -Path '${path.root}/../lambda/incidents/*' -Destination '${path.root}/.terraform/lambda/incidents/' -Force; Copy-Item -Path '${path.root}/../lambda/common' -Destination '${path.root}/.terraform/lambda/incidents/common' -Recurse -Force\""
   }
 }
 
@@ -15,6 +16,7 @@ data "archive_file" "lambda_zip" {
   type        = "zip"
   source_dir  = "${path.root}/.terraform/lambda/incidents"
   output_path = "${path.root}/.terraform/lambda/incidents.zip"
+  excludes    = ["__pycache__", "*.pyc"]
   
   depends_on = [null_resource.prepare_lambda]
 }

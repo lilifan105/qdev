@@ -31,6 +31,23 @@ function IncidentEditPage() {
     try {
       const response = await getIncident(id);
       const incident = response.data.data || response.data;
+      
+      // 署名付きURLからS3キーを抽出（編集用）
+      const imageKeys = (incident.image_urls || []).map((url: string) => {
+        if (url.startsWith('images/')) {
+          return url; // 既にS3キー
+        }
+        // 署名付きURLからS3キーを抽出
+        try {
+          const urlObj = new URL(url);
+          const path = urlObj.pathname;
+          const match = path.match(/\/(images\/.+?)\?/);
+          return match ? match[1] : url;
+        } catch {
+          return url;
+        }
+      });
+      
       setFormData({
         title: incident.title,
         assignee: incident.assignee,
@@ -38,7 +55,7 @@ function IncidentEditPage() {
         content: incident.content,
         status: incident.status,
         completed_date: incident.completed_date || '',
-        image_urls: incident.image_urls || []
+        image_urls: imageKeys
       });
     } catch (err) {
       alert('データの取得に失敗しました');
