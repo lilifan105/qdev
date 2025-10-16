@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getIncidents, searchIncidents } from '../api/incidents';
+import { getIncidents, searchIncidents, createIncident, updateIncident, deleteIncident, getIncident } from '../api/incidents';
 import Loading from '../components/common/Loading';
 import Pagination from '../components/common/Pagination';
 import IncidentTable from '../components/incidents/IncidentTable';
+import IncidentForm from '../components/incidents/IncidentForm';
+import ImageUploader from '../components/common/ImageUploader';
+import Modal from '../components/common/Modal';
 import ReadOnlyBanner from '../components/ReadOnlyBanner';
 import { usePermission } from '../hooks/usePermission';
-import { Incident } from '../types/incident';
+import { useOwnership } from '../hooks/useOwnership';
+import { Incident, IncidentFormData } from '../types/incident';
 
 function IncidentListPage() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
@@ -18,8 +22,22 @@ function IncidentListPage() {
   const [assignee, setAssignee] = useState('');
   const [status, setStatus] = useState('');
   const [showSearch, setShowSearch] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const [editingIncident, setEditingIncident] = useState<Incident | null>(null);
+  const [formData, setFormData] = useState<IncidentFormData>({
+    title: '',
+    assignee: '',
+    due_date: '',
+    content: '',
+    status: 'open',
+    completed_date: '',
+    image_urls: []
+  });
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
   const { canCreate } = usePermission();
+  const { canEdit } = useOwnership();
 
   useEffect(() => {
     fetchIncidents();
@@ -64,6 +82,106 @@ function IncidentListPage() {
     fetchIncidents();
   };
 
+  const handleCreate = () => {
+    setEditingIncident(null);
+    setFormData({
+      title: '',
+      assignee: '',
+      due_date: '',
+      content: '',
+      status: 'open',
+      completed_date: '',
+      image_urls: []
+    });
+    setFormErrors({});
+    setShowModal(true);
+  };
+
+  const handleEdit = async (id: string) => {
+    try {
+      const response = await getIncident(id);
+      const incident = response.data.data || response.data;
+      setEditingIncident(incident);
+      
+      const imageKeys = (incident.image_urls || []).map((url: string) => {
+        if (url.startsWith('images/')) return url;
+        try {
+          const urlObj = new URL(url);
+          const path = urlObj.pathname;
+          const match = path.match(/\/(images\/.+?)\?/);
+          return match ? match[1] : url;
+        } catch {
+          return url;
+        }
+      });
+      
+      setFormData({
+        title: incident.title,
+        assignee: incident.assignee,
+        due_date: incident.due_date,
+        content: incident.content,
+        status: incident.status,
+        completed_date: incident.completed_date || '',
+        image_urls: imageKeys
+      });
+      setFormErrors({});
+      setShowModal(true);
+    } catch (err) {
+      alert('データの取得に失敗しました');
+    }
+  };
+
+  const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const validateForm = () => {
+    const errors: Record<string, string> = {};
+    if (!formData.title) errors.title = 'タイトルは必須です';
+    if (!formData.assignee) errors.assignee = '担当者は必須です';
+    if (!formData.due_date) errors.due_date = '期日は必須です';
+    if (!formData.content) errors.content = '内容は必須です';
+    if (formData.status === 'closed' && !formData.completed_date) {
+      errors.completed_date = 'ステータスが完了の場合、完了日は必須です';
+    }
+    return errors;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const errors = validateForm();
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      if (editingIncident) {
+        await updateIncident(editingIncident.incident_id, formData);
+      } else {
+        await createIncident(formData);
+      }
+      setShowModal(false);
+      fetchIncidents();
+    } catch (err) {
+      alert(editingIncident ? '更新に失敗しました' : '登録に失敗しました');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!editingIncident || !window.confirm('本当に削除しますか?')) return;
+    try {
+      await deleteIncident(editingIncident.incident_id);
+      setShowModal(false);
+      fetchIncidents();
+    } catch (err) {
+      alert('削除に失敗しました');
+    }
+  };
+
   if (loading) return <Loading />;
   if (error) return <div className="text-center text-red-600 py-8">{error}</div>;
 
@@ -81,7 +199,7 @@ function IncidentListPage() {
           </button>
           {canCreate && (
             <button 
-              onClick={() => navigate('/incidents/new')}
+              onClick={handleCreate}
               className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
             >
               新規作成
@@ -146,7 +264,7 @@ function IncidentListPage() {
       <IncidentTable 
         incidents={incidents}
         onRowClick={(id) => navigate(`/incidents/${id}`)}
-        onEdit={(id) => navigate(`/incidents/${id}/edit`)}
+        onEdit={handleEdit}
       />
 
       <Pagination 
@@ -154,6 +272,55 @@ function IncidentListPage() {
         totalPages={totalPages}
         onPageChange={setCurrentPage}
       />
+
+      <Modal 
+        isOpen={showModal} 
+        onClose={() => setShowModal(false)}
+        title={editingIncident ? 'インシデント編集' : 'インシデント新規作成'}
+        footer={
+          <div className="flex justify-between items-center">
+            {editingIncident && canEdit(editingIncident) && (
+              <button 
+                type="button" 
+                onClick={handleDelete}
+                className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium"
+              >
+                削除
+              </button>
+            )}
+            <div className={`flex gap-3 ${!editingIncident || !canEdit(editingIncident) ? 'ml-auto' : ''}`}>
+              <button 
+                type="button" 
+                onClick={() => setShowModal(false)}
+                className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+              >
+                キャンセル
+              </button>
+              <button 
+                type="button" 
+                onClick={handleSubmit}
+                disabled={submitting}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+              >
+                {submitting ? (editingIncident ? '更新中...' : '登録中...') : (editingIncident ? '更新' : '登録')}
+              </button>
+            </div>
+          </div>
+        }
+      >
+        <IncidentForm
+          formData={formData}
+          errors={formErrors}
+          onChange={handleFormChange}
+          mode={editingIncident ? 'edit' : 'create'}
+        />
+        <div className="mt-6">
+          <ImageUploader
+            images={formData.image_urls || []}
+            onImagesChange={(images) => setFormData({ ...formData, image_urls: images })}
+          />
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -7,8 +7,6 @@ import LoginPage from './pages/LoginPage';
 import SignupPage from './pages/SignupPage';
 import IncidentListPage from './pages/IncidentListPage';
 import IncidentDetailPage from './pages/IncidentDetailPage';
-import IncidentCreatePage from './pages/IncidentCreatePage';
-import IncidentEditPage from './pages/IncidentEditPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 
 function App() {
@@ -23,9 +21,7 @@ function App() {
               <Route path="/signup" element={<SignupPage />} />
               <Route path="/" element={<Navigate to="/incidents" replace />} />
               <Route path="/incidents" element={<PrivateRoute><IncidentListPage /></PrivateRoute>} />
-              <Route path="/incidents/new" element={<PrivateRoute><IncidentCreatePage /></PrivateRoute>} />
               <Route path="/incidents/:id" element={<PrivateRoute><IncidentDetailPage /></PrivateRoute>} />
-              <Route path="/incidents/:id/edit" element={<PrivateRoute><IncidentEditPage /></PrivateRoute>} />
               <Route path="/analytics" element={<PrivateRoute><AnalyticsPage /></PrivateRoute>} />
             </Routes>
           </main>

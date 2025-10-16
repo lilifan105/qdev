@@ -6,16 +6,12 @@ interface IncidentFormProps {
   formData: IncidentFormData;
   errors: Record<string, string>;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
-  onSubmit: (e: React.FormEvent) => void;
-  onCancel: () => void;
-  onDelete?: () => void;
   mode: 'create' | 'edit';
-  loading: boolean;
 }
 
-function IncidentForm({ formData, errors, onChange, onSubmit, onCancel, onDelete, mode, loading }: IncidentFormProps) {
+function IncidentForm({ formData, errors, onChange, mode }: IncidentFormProps) {
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <div className="space-y-6">
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-2">タイトル *</label>
         <input
@@ -94,35 +90,7 @@ function IncidentForm({ formData, errors, onChange, onSubmit, onCancel, onDelete
         />
         {errors.content && <p className="mt-1 text-sm text-red-600">{errors.content}</p>}
       </div>
-
-      <div className="flex justify-between items-center pt-6 border-t">
-        {mode === 'edit' && onDelete && (
-          <button 
-            type="button" 
-            onClick={onDelete}
-            className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium"
-          >
-            削除
-          </button>
-        )}
-        <div className={`flex gap-3 ${mode === 'create' ? 'ml-auto' : ''}`}>
-          <button 
-            type="button" 
-            onClick={onCancel}
-            className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
-          >
-            キャンセル
-          </button>
-          <button 
-            type="submit" 
-            disabled={loading}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
-          >
-            {loading ? (mode === 'edit' ? '更新中...' : '登録中...') : (mode === 'edit' ? '更新' : '登録')}
-          </button>
-        </div>
-      </div>
-    </form>
+    </div>
   );
 }
 
