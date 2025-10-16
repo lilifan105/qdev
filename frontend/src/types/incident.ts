@@ -2,6 +2,7 @@ export interface Incident {
   incident_id: string;
   title: string;
   assignee: string;
+  assignee_name?: string;
   due_date: string;
   status: 'open' | 'closed';
   completed_date?: string;

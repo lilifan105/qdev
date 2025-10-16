@@ -25,3 +25,11 @@ variable "cognito_user_pool_id" {
   type        = string
   default     = ""
 }
+
+variable "ses_from_email" {
+  type = string
+}
+
+variable "frontend_url" {
+  type = string
+}

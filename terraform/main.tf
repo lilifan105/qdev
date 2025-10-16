@@ -43,14 +43,18 @@ module "lambda" {
   s3_bucket_name      = module.s3.bucket_name
   s3_bucket_arn       = module.s3.bucket_arn
   cognito_user_pool_id = module.cognito.user_pool_id
+  ses_from_email      = var.ses_from_email
+  frontend_url        = var.frontend_url
 }
 
 module "api_gateway" {
   source = "./modules/api_gateway"
   
-  environment           = var.environment
-  lambda_function       = module.lambda.function
-  cognito_user_pool_arn = module.cognito.user_pool_arn
+  environment                = var.environment
+  lambda_function            = module.lambda.function
+  analytics_lambda_function  = module.lambda.analytics_function
+  users_lambda_function      = module.lambda.users_function
+  cognito_user_pool_arn      = module.cognito.user_pool_arn
 }
 
 module "cloudwatch" {
@@ -58,6 +62,13 @@ module "cloudwatch" {
   
   environment = var.environment
   lambda_function = module.lambda.function
+}
+
+module "ses" {
+  source = "./modules/ses"
+  
+  environment = var.environment
+  from_email  = var.ses_from_email
 }
 
 

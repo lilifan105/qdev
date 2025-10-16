@@ -5,7 +5,7 @@ resource "null_resource" "prepare_lambda" {
     response = filemd5("${path.root}/../lambda/common/response.py")
     logger = filemd5("${path.root}/../lambda/common/logger.py")
     auth = filemd5("${path.root}/../lambda/common/auth.py")
-    force_update = "2025-01-15-02"
+    force_update = "2025-01-15-03"
   }
 
   provisioner "local-exec" {
@@ -51,9 +51,18 @@ resource "aws_iam_role_policy" "lambda_policy" {
           "dynamodb:PutItem",
           "dynamodb:UpdateItem",
           "dynamodb:DeleteItem",
-          "dynamodb:Scan"
+          "dynamodb:Scan",
+          "dynamodb:Query"
         ]
-        Resource = var.dynamodb_table_arn
+        Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "cognito-idp:ListUsers",
+          "cognito-idp:AdminGetUser"
+        ]
+        Resource = "*"
       },
       {
         Effect = "Allow"
@@ -80,6 +89,14 @@ resource "aws_iam_role_policy" "lambda_policy" {
           "s3:DeleteObject"
         ]
         Resource = "${var.s3_bucket_arn}/*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "ses:SendEmail",
+          "ses:SendRawEmail"
+        ]
+        Resource = "*"
       }
     ]
   })

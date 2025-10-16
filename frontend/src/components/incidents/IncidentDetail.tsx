@@ -33,7 +33,7 @@ function IncidentDetail({ incident }: IncidentDetailProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
           <label className="block text-sm font-medium text-gray-500 mb-1">担当者</label>
-          <p className="text-gray-900">{incident.assignee}</p>
+          <p className="text-gray-900">{incident.assignee_name || incident.assignee}</p>
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-500 mb-1">期日</label>

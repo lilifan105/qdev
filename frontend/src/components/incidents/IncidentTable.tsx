@@ -38,7 +38,7 @@ function IncidentTable({ incidents, onRowClick, onEdit }: IncidentTableProps) {
                 {incident.title}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {incident.assignee}
+                {incident.assignee_name || incident.assignee}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                 {incident.due_date}

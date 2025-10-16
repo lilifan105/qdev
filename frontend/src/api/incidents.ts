@@ -73,3 +73,54 @@ export const deleteIncident = (id: string) => {
   }
   return apiClient.delete(`/incidents/${id}`);
 };
+
+export const searchIncidents = (params: {
+  keyword?: string;
+  assignee?: string;
+  status?: string;
+  due_date_from?: string;
+  due_date_to?: string;
+  page?: number;
+  limit?: number;
+}) => {
+  if (USE_MOCK) {
+    let filtered = [...mockData];
+    if (params.keyword) {
+      filtered = filtered.filter(i => 
+        i.title.includes(params.keyword!) || i.content.includes(params.keyword!)
+      );
+    }
+    if (params.assignee) {
+      filtered = filtered.filter(i => i.assignee === params.assignee);
+    }
+    if (params.status) {
+      filtered = filtered.filter(i => i.status === params.status);
+    }
+    const page = params.page || 1;
+    const limit = params.limit || 20;
+    const start = (page - 1) * limit;
+    const end = start + limit;
+    return Promise.resolve({
+      data: {
+        data: {
+          incidents: filtered.slice(start, end),
+          pagination: {
+            current_page: page,
+            total_pages: Math.ceil(filtered.length / limit),
+            total_count: filtered.length,
+            limit
+          }
+        }
+      }
+    });
+  }
+  const queryParams = new URLSearchParams();
+  if (params.keyword) queryParams.append('keyword', params.keyword);
+  if (params.assignee) queryParams.append('assignee', params.assignee);
+  if (params.status) queryParams.append('status', params.status);
+  if (params.due_date_from) queryParams.append('due_date_from', params.due_date_from);
+  if (params.due_date_to) queryParams.append('due_date_to', params.due_date_to);
+  if (params.page) queryParams.append('page', params.page.toString());
+  if (params.limit) queryParams.append('limit', params.limit.toString());
+  return apiClient.get(`/incidents/search?${queryParams.toString()}`);
+}

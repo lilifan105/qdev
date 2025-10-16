@@ -27,7 +27,13 @@ ROLE_PERMISSIONS = {
 
 def get_user_role(claims: Dict) -> Role:
     """Cognitoクレームからユーザーロールを取得"""
+    print(f"DEBUG: claims = {claims}")
     groups = claims.get('cognito:groups', [])
+    print(f"DEBUG: groups = {groups}, type = {type(groups)}")
+    
+    # cognito:groupsが文字列の場合はリストに変換
+    if isinstance(groups, str):
+        groups = [groups]
     
     if Role.ADMIN.value in groups:
         return Role.ADMIN

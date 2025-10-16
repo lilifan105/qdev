@@ -26,7 +26,8 @@ resource "aws_api_gateway_method" "proxy" {
   rest_api_id   = aws_api_gateway_rest_api.incidents_api.id
   resource_id   = aws_api_gateway_resource.proxy.id
   http_method   = "ANY"
-  authorization = "NONE"
+  authorization = "COGNITO_USER_POOLS"
+  authorizer_id = aws_api_gateway_authorizer.cognito.id
 }
 
 resource "aws_api_gateway_integration" "proxy" {
@@ -87,7 +88,8 @@ resource "aws_api_gateway_method" "proxy_root" {
   rest_api_id   = aws_api_gateway_rest_api.incidents_api.id
   resource_id   = aws_api_gateway_rest_api.incidents_api.root_resource_id
   http_method   = "ANY"
-  authorization = "NONE"
+  authorization = "COGNITO_USER_POOLS"
+  authorizer_id = aws_api_gateway_authorizer.cognito.id
 }
 
 resource "aws_api_gateway_integration" "proxy_root" {
@@ -157,7 +159,10 @@ resource "aws_api_gateway_deployment" "incidents" {
     aws_api_gateway_integration.proxy,
     aws_api_gateway_integration.proxy_root,
     aws_api_gateway_integration_response.proxy_options,
-    aws_api_gateway_integration_response.proxy_root_options
+    aws_api_gateway_integration_response.proxy_root_options,
+    aws_api_gateway_integration.dashboard_get,
+    aws_api_gateway_integration_response.dashboard_options,
+    aws_api_gateway_integration.users_search_get
   ]
 
   rest_api_id = aws_api_gateway_rest_api.incidents_api.id
@@ -168,6 +173,9 @@ resource "aws_api_gateway_deployment" "incidents" {
       aws_api_gateway_integration.proxy_root.id,
       aws_api_gateway_integration_response.proxy_options.id,
       aws_api_gateway_integration_response.proxy_root_options.id,
+      aws_api_gateway_integration.dashboard_get.id,
+      aws_api_gateway_integration_response.dashboard_options.id,
+      aws_api_gateway_integration.users_search_get.id,
     ]))
   }
 

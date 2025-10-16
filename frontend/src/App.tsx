@@ -9,6 +9,7 @@ import IncidentListPage from './pages/IncidentListPage';
 import IncidentDetailPage from './pages/IncidentDetailPage';
 import IncidentCreatePage from './pages/IncidentCreatePage';
 import IncidentEditPage from './pages/IncidentEditPage';
+import AnalyticsPage from './pages/AnalyticsPage';
 
 function App() {
   return (
@@ -25,6 +26,7 @@ function App() {
               <Route path="/incidents/new" element={<PrivateRoute><IncidentCreatePage /></PrivateRoute>} />
               <Route path="/incidents/:id" element={<PrivateRoute><IncidentDetailPage /></PrivateRoute>} />
               <Route path="/incidents/:id/edit" element={<PrivateRoute><IncidentEditPage /></PrivateRoute>} />
+              <Route path="/analytics" element={<PrivateRoute><AnalyticsPage /></PrivateRoute>} />
             </Routes>
           </main>
         </div>

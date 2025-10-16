@@ -185,23 +185,23 @@
 ## 6. 第五段階: 高度な機能追加 (20日)
 
 ### 6.1 基本設計書更新 (2日)
-- [ ] リマインドメール機能設計
-- [ ] 分析・可視化機能設計
-- [ ] 検索機能設計（ElasticSearch/DynamoDB検討）
+- [x] リマインドメール機能設計
+- [x] 分析・可視化機能設計
+- [x] 検索機能設計（ElasticSearch/DynamoDB検討）
 
 ### 6.2 詳細設計書更新 (3日)
-- [ ] EventBridge + Lambda によるバッチ処理設計
-- [ ] SES/SNSメール送信設計
-- [ ] QuickSight/カスタムダッシュボード設計
-- [ ] 検索インデックス設計
-- [ ] コスト最適化設計
+- [x] EventBridge + Lambda によるバッチ処理設計
+- [x] SES/SNSメール送信設計
+- [x] QuickSight/カスタムダッシュボード設計
+- [x] 検索インデックス設計
+- [x] コスト最適化設計
 
 ### 6.3 インフラ更新 (4日)
-- [ ] EventBridgeルール作成（日次バッチ）
-- [ ] SES設定とメール送信権限付与
-- [ ] QuickSight/分析用データストア構築
-- [ ] 検索用インデックス構築（ElasticSearch or DynamoDB GSI）
-- [ ] コスト監視アラート設定
+- [x] EventBridgeルール作成（日次バッチ）
+- [x] SES設定とメール送信権限付与
+- [x] QuickSight/分析用データストア構築
+- [x] 検索用インデックス構築（ElasticSearch or DynamoDB GSI）
+- [x] コスト監視アラート設定
 
 ### 6.4 バックエンド開発 (5日)
 - [ ] リマインドメール送信Lambda実装

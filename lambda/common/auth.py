@@ -15,6 +15,9 @@ class AuthContext:
             try:
                 self._claims = self.event['requestContext']['authorizer']['claims']
             except KeyError:
+                print(f"DEBUG: requestContext not found. Event keys: {self.event.keys()}")
+                if 'requestContext' in self.event:
+                    print(f"DEBUG: requestContext keys: {self.event['requestContext'].keys()}")
                 self._claims = {}
         return self._claims
     

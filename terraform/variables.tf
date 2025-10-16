@@ -26,3 +26,15 @@ variable "allowed_origins" {
   type        = list(string)
   default     = ["http://localhost:3000"]
 }
+
+variable "ses_from_email" {
+  description = "SES From Email Address"
+  type        = string
+  default     = "noreply@example.com"
+}
+
+variable "frontend_url" {
+  description = "Frontend URL"
+  type        = string
+  default     = "http://localhost:3000"
+}

@@ -19,7 +19,13 @@ function Header() {
             インシデント管理システム
           </Link>
           {isAuthenticated && (
-            <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-6">
+              <Link to="/incidents" className="text-white text-sm hover:text-blue-100 transition-colors">
+                インシデント一覧
+              </Link>
+              <Link to="/analytics" className="text-white text-sm hover:text-blue-100 transition-colors">
+                分析ダッシュボード
+              </Link>
               <span className="text-white text-sm">{user?.name || user?.email}</span>
               <button
                 onClick={handleLogout}
