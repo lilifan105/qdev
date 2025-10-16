@@ -5,6 +5,7 @@ import Loading from '../components/common/Loading';
 import Pagination from '../components/common/Pagination';
 import IncidentTable from '../components/incidents/IncidentTable';
 import IncidentForm from '../components/incidents/IncidentForm';
+import IncidentDetail from '../components/incidents/IncidentDetail';
 import ImageUploader from '../components/common/ImageUploader';
 import Modal from '../components/common/Modal';
 import ReadOnlyBanner from '../components/ReadOnlyBanner';
@@ -23,7 +24,9 @@ function IncidentListPage() {
   const [status, setStatus] = useState('');
   const [showSearch, setShowSearch] = useState(false);
   const [showModal, setShowModal] = useState(false);
+  const [showDetailModal, setShowDetailModal] = useState(false);
   const [editingIncident, setEditingIncident] = useState<Incident | null>(null);
+  const [viewingIncident, setViewingIncident] = useState<Incident | null>(null);
   const [formData, setFormData] = useState<IncidentFormData>({
     title: '',
     assignee: '',
@@ -97,6 +100,17 @@ function IncidentListPage() {
     setShowModal(true);
   };
 
+  const handleView = async (id: string) => {
+    try {
+      const response = await getIncident(id);
+      const incident = response.data.data || response.data;
+      setViewingIncident(incident);
+      setShowDetailModal(true);
+    } catch (err) {
+      alert('データの取得に失敗しました');
+    }
+  };
+
   const handleEdit = async (id: string) => {
     try {
       const response = await getIncident(id);
@@ -125,6 +139,7 @@ function IncidentListPage() {
         image_urls: imageKeys
       });
       setFormErrors({});
+      setShowDetailModal(false);
       setShowModal(true);
     } catch (err) {
       alert('データの取得に失敗しました');
@@ -181,9 +196,6 @@ function IncidentListPage() {
       alert('削除に失敗しました');
     }
   };
-
-  if (loading) return <Loading />;
-  if (error) return <div className="text-center text-red-600 py-8">{error}</div>;
 
   return (
     <div className="bg-white rounded-lg shadow-md p-6">
@@ -261,17 +273,78 @@ function IncidentListPage() {
         </div>
       )}
 
-      <IncidentTable 
-        incidents={incidents}
-        onRowClick={(id) => navigate(`/incidents/${id}`)}
-        onEdit={handleEdit}
-      />
+      {loading ? (
+        <Loading />
+      ) : error ? (
+        <div className="text-center text-red-600 py-8">{error}</div>
+      ) : (
+        <IncidentTable 
+          incidents={incidents}
+          onRowClick={handleView}
+          onEdit={handleEdit}
+        />
+      )}
 
       <Pagination 
         currentPage={currentPage}
         totalPages={totalPages}
         onPageChange={setCurrentPage}
       />
+
+      <Modal 
+        isOpen={showDetailModal}
+        onClose={() => setShowDetailModal(false)}
+        title="インシデント詳細"
+        footer={
+          <div className="flex justify-end gap-3">
+            <button 
+              type="button" 
+              onClick={() => setShowDetailModal(false)}
+              className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+            >
+              閉じる
+            </button>
+            {viewingIncident && canEdit(viewingIncident) && (
+              <button 
+                type="button" 
+                onClick={() => handleEdit(viewingIncident.incident_id)}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+              >
+                編集
+              </button>
+            )}
+          </div>
+        }
+      >
+        {viewingIncident && (
+          <>
+            <IncidentDetail incident={viewingIncident} />
+            {viewingIncident.image_urls && viewingIncident.image_urls.length > 0 && (
+              <div className="mt-6">
+                <h2 className="text-xl font-bold text-gray-900 mb-3">添付画像</h2>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                  {viewingIncident.image_urls.map((url, index) => (
+                    <a
+                      key={index}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block"
+                    >
+                      <img
+                        src={url}
+                        alt={`添付画像 ${index + 1}`}
+                        className="w-full h-48 object-cover rounded border hover:opacity-75 transition-opacity cursor-pointer"
+                        loading="lazy"
+                      />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </Modal>
 
       <Modal 
         isOpen={showModal} 
