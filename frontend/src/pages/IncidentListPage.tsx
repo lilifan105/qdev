@@ -4,6 +4,7 @@ import { getIncidents, searchIncidents, createIncident, updateIncident, deleteIn
 import Loading from '../components/common/Loading';
 import Pagination from '../components/common/Pagination';
 import IncidentTable from '../components/incidents/IncidentTable';
+import IncidentCard from '../components/incidents/IncidentCard';
 import IncidentForm from '../components/incidents/IncidentForm';
 import IncidentDetail from '../components/incidents/IncidentDetail';
 import ImageUploader from '../components/common/ImageUploader';
@@ -27,6 +28,7 @@ function IncidentListPage() {
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [editingIncident, setEditingIncident] = useState<Incident | null>(null);
   const [viewingIncident, setViewingIncident] = useState<Incident | null>(null);
+  const [viewMode, setViewMode] = useState<'table' | 'card'>('table');
   const [formData, setFormData] = useState<IncidentFormData>({
     title: '',
     assignee: '',
@@ -203,6 +205,28 @@ function IncidentListPage() {
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold text-gray-900">インシデント一覧</h1>
         <div className="flex gap-2">
+          <div className="flex border border-gray-300 rounded-lg overflow-hidden">
+            <button
+              onClick={() => setViewMode('table')}
+              className={`px-3 py-2 text-sm font-medium transition-colors ${
+                viewMode === 'table'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              テーブル
+            </button>
+            <button
+              onClick={() => setViewMode('card')}
+              className={`px-3 py-2 text-sm font-medium transition-colors ${
+                viewMode === 'card'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              カード
+            </button>
+          </div>
           <button 
             onClick={() => setShowSearch(!showSearch)}
             className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors font-medium"
@@ -277,8 +301,14 @@ function IncidentListPage() {
         <Loading />
       ) : error ? (
         <div className="text-center text-red-600 py-8">{error}</div>
-      ) : (
+      ) : viewMode === 'table' ? (
         <IncidentTable 
+          incidents={incidents}
+          onRowClick={handleView}
+          onEdit={handleEdit}
+        />
+      ) : (
+        <IncidentCard 
           incidents={incidents}
           onRowClick={handleView}
           onEdit={handleEdit}
